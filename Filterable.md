@@ -1,10 +1,3 @@
-# Filterable
-
-[![Latest Version on Packagist](https://img.shields.io/packagist/v/jerome/filterable.svg)](https://packagist.org/packages/jerome/filterable)
-[![Tests](https://github.com/Thavarshan/filterable/actions/workflows/run-tests.yml/badge.svg?label=tests&branch=main)](https://github.com/Thavarshan/filterable/actions/workflows/run-tests.yml)
-[![Check & fix styling](https://github.com/Thavarshan/filterable/actions/workflows/php-cs-fixer.yml/badge.svg?label=code%20style&branch=main)](https://github.com/Thavarshan/filterable/actions/workflows/php-cs-fixer.yml)
-[![Total Downloads](https://img.shields.io/packagist/dt/jerome/filterable.svg)](https://packagist.org/packages/jerome/filterable)
-
 The `Filter` class provides a flexible and powerful way to apply dynamic filters to Laravel's Eloquent queries. It supports caching, user-specific filtering, and custom filter methods, making it suitable for a wide range of applications, from simple blogs to complex data-driven platforms.
 
 ## Features
@@ -119,7 +112,7 @@ class PostController extends Controller
 {
     public function index(Request $request, PostFilter $filter)
     {
-        $query = Post::query()->filter($filter);
+        $query = Post::filter($filter);
 
         $posts = $request->has('paginate')
             ? $query->paginate($request->query('per_page', 20))
@@ -145,7 +138,7 @@ class PostController extends Controller
     {
         $filter->forUser($request->user());
 
-        $query = Post::query()->filter($filter);
+        $query = Post::filter($filter);
 
         $posts = $request->has('paginate')
             ? $query->paginate($request->query('per_page', 20))
@@ -207,7 +200,7 @@ class PostFilterTest extends TestCase
         $inactivePost = Post::factory()->create(['status' => 'inactive']);
 
         $filter = new PostFilter(new Request(['status' => 'active']));
-        $filteredPosts = $filter->apply(Post::query())->get();
+        $filteredPosts = Post::filter($filter)->get();
 
         $this->assertTrue($filteredPosts->contains($activePost));
         $this->assertFalse($filteredPosts->contains($inactivePost));
