@@ -1,108 +1,63 @@
-## Namespace
+#### Namespace
+- **Namespace**: `Filterable`
 
-`Filterable`
+#### Dependencies
+- `BadMethodCallException`
+- `Carbon\Carbon`
+- `Closure`
+- `Illuminate\Contracts\Auth\Authenticatable`
+- `Illuminate\Contracts\Cache\Repository as Cache`
+- `Illuminate\Database\Eloquent\Builder`
+- `Illuminate\Http\Request`
+- `Illuminate\Support\Str`
+- `Psr\Log\LoggerInterface`
 
-## Overview
+#### Description
+The `Filter` class provides a mechanism for applying dynamic and user-specific filters to Eloquent query builders. It utilizes HTTP request parameters to determine which filters to apply, supports optional caching for query results, and logs its operations when necessary. This class is intended to enhance query customization and optimize query performance for dynamic data retrieval scenarios.
 
-The `Filter` class is crafted to dynamically apply filtering criteria to Eloquent query builders within a Laravel application. It offers robust features including caching of query results, user-specific filtering, and a flexible mechanism to define and apply both pre-defined and custom filters. This class is ideal for scenarios where dynamic query manipulation based on user input or application state is required.
+#### Properties
+- `$builder`: Instance of `Illuminate\Database\Eloquent\Builder` to which filters are applied.
+- `$request`: Current HTTP request used to extract filter parameters.
+- `$cache`: Optional caching mechanism for storing filtered query results.
+- `$logger`: Optional logging interface to log operations.
+- `$filters`: Array of registered filter keys this class can handle.
+- `$filterables`: Active filters and their respective values extracted from the request.
+- `$currentFilters`: List of filters currently being applied.
+- `$cacheExpiration`: Duration in minutes for cache validity.
+- `$forUser`: Optional authenticated user for user-specific filters.
+- `$preFilters`: Optional pre-filters for additional query manipulation.
+- `$options`: Miscellaneous options affecting filter processing.
+- `$filterMethodMap`: Mapping of filter keys to method names for dynamic invocation.
 
-## Usage
+#### Methods
+- `__construct(Request $request, Cache $cache = null, LoggerInterface $logger = null)`: Initializes a new filter instance with request, cache, and logger.
+- `apply(Builder $builder, ?array $options = [])`: Main method to apply filters to the builder. It handles user-specific filters, pre-filters, and dynamic filters based on active filterables.
+- `applyForUserFilter()`: Applies filters based on the authenticated user (if set).
+- `applyPreFilters()`: Applies pre-filters to the builder.
+- `applyFilterables()`: Applies all active filters to the builder. Utilizes caching if enabled.
+- `applyFilterable(string $filter, mixed $value)`: Dynamically applies a specified filter to the builder.
+- `getBuilder()`: Returns the current builder instance.
+- `setBuilder(Builder $builder)`: Sets the builder instance.
+- `getFilters()`: Returns all registered filter keys.
+- `getFilterables()`: Retrieves active filters with their values.
+- `getCurrentFilters()`: Returns the list of currently applied filters.
+- `appendFilterable(string $key, mixed $value)`: Adds or updates a filterable value.
+- `forUser(?Authenticatable $user)`: Sets an authenticated user for filtering.
+- `registerPreFilters(Closure $callback)`: Registers pre-filters for the query.
+- `getCacheExpiration()`: Gets the current cache expiration time.
+- `setCacheExpiration(int $value)`: Sets the cache expiration time.
+- `getOptions()`: Retrieves additional options for filtering.
+- `setOptions(array<string, mixed> $options)`: Sets additional options for filtering.
+- `getLogger()`: Gets the logger instance.
+- `setLogger(LoggerInterface $logger)`: Sets the logger instance.
+- `buildCacheKey()`: Constructs a unique cache key for storing results.
+- `clearCache()`: Clears the cache for the current filter.
+- `getCacheHandler()`: Returns the cache handler.
+- `setCacheHandler(Cache $cache)`: Sets the cache handler.
+- `enableLogging()`, `disableLogging()`: Enables/disables logging.
+- `shouldLog()`: Returns whether logging is enabled.
+- `enableCaching(bool $useCache = true)`, `disableCaching()`: Enables/disables caching.
+- `shouldCache()`: Returns whether caching is enabled.
 
-To utilize the `Filter` class, extend it within your Laravel application. Define specific filter methods corresponding to your application's filtering logic. Optionally, configure caching and user-specific behaviors to optimize performance and relevancy of query results.
-
-## Properties
-
-- **$builder** (`\Illuminate\Database\Eloquent\Builder`): Holds the Eloquent query builder instance that filters are applied to.
-- **$request** (`\Illuminate\Http\Request`): Captures the current HTTP request, providing access to request parameters that may dictate filtering logic.
-- **$cache** (`\Illuminate\Contracts\Cache\Repository`): Manages caching, allowing for the temporary storage of query results to enhance performance.
-- **$filters** (`array<string>`): Lists all the filters that have been registered and are available for use.
-- **$filterables** (`array<string, mixed>`): Stores the current state of filters being applied, including their parameters.
-- **$currentFilters** (`array<string>`): Tracks filters currently in use for the query.
-- **$cacheExpiration** (`int`): Specifies the duration in minutes that query results should be cached.
-- **$forUser** (`\Illuminate\Contracts\Auth\Authenticatable|null`): Specifies the user context for which the query should be filtered, enabling user-specific query results.
-- **$preFilters** (`Closure|null`): Holds a closure that defines any filters to be applied prior to the main filters.
-- **$options** (`array<string, mixed>`): Contains additional configuration options that may influence how filters are applied.
-- **$filterMethodMap** (`array<string, string>`): Maps filter keys to method names, allowing dynamic method invocation based on filter names.
-
-## Methods
-
-### apply
-
-**Signature:** `apply(Builder $builder, ?array $options = []): Builder`
-
-**Description:** Main method to apply all set filters to the provided Eloquent builder. This method orchestrates the application of user-specific filters, pre-filters, and dynamic filters based on the current state.
-
-**Parameters:**
-- **$builder** (`Builder`): The Eloquent query builder instance.
-- **$options** (`array|null`): Optional additional parameters that may affect filter application.
-
-**Returns:** An updated instance of `\Illuminate\Database\Eloquent\Builder` with filters applied.
-
-**Example:**
-```php
-$postFilter = new PostFilter(request());
-$filteredQuery = $postFilter->apply(Post::query());
-$posts = $filteredQuery->get();
-```
-
-### setBuilder
-
-**Signature:** `setBuilder(Builder $builder): self`
-
-**Description:** Sets the internal builder instance that will be used to apply filters.
-
-**Parameters:**
-- **$builder** (`Builder`): The Eloquent query builder instance.
-
-**Returns:** The filter instance itself for method chaining.
-
-**Example:**
-```php
-$filter->setBuilder(Post::query());
-```
-
-### forUser
-
-**Signature:** `forUser(?Authenticatable $user): self`
-
-**Description:** Specifies the authenticated user for which the query should be specifically filtered. This is typically used in multi-user applications where data segregation by user is required.
-
-**Parameters:**
-- **$user** (`Authenticatable|null`): The user instance or null.
-
-**Returns:** The filter instance itself for method chaining.
-
-**Example:**
-```php
-$filter->forUser(auth()->user());
-```
-
-### setCacheExpiration
-
-**Signature:** `setCacheExpiration(int $value): self`
-
-**Description:** Sets the time in minutes for which query results should be cached, improving performance for repeated queries.
-
-**Parameters:**
-- **$value** (`int`): The number of minutes to cache the query results.
-
-**Returns:** The filter instance itself for method chaining.
-
-**Example:**
-```php
-$filter->setCacheExpiration(10);  // Cache results for 10 minutes
-```
-
-### applyFilterables
-
-**Signature:** `protected applyFilterables(): void`
-
-**Description:** Internally used to apply dynamic filters to the query. If caching is enabled and applicable, this method will also manage the caching logic.
-
-**Example:** *Internal use only; not directly accessible.*
-
-### applyPreFilters
-
-**Signature:** `protected applyPreFilters(): void`
-
-**Description:** Applies any pre-filters that have been set via `registerPreFilters`. This is done
+#### Usage
+The class is designed to be used in scenarios where Eloquent models need to be filtered dynamically based on user input, such as in APIs or complex data-driven applications. It leverages Laravel's Eloquent and caching capabilities to efficiently handle large datasets and complex filtering logic.
